@@ -1,5 +1,5 @@
 # URL
-URBAN_ROUTES_URL = "https://cnt-e495bfe8-17ab-4c63-84fc-77133d48195f.containerhub.tripleten-services.com/"
+URBAN_ROUTES_URL = "https://cnt-b2a6b267-a7cf-4d1a-ab8e-dcae6880befa.containerhub.tripleten-services.com/"
 
 # CONSTANTES DE TESTE
 ADDRESS_FROM = 'East 2nd Street, 601'

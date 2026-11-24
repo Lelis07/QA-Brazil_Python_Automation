@@ -1,66 +1,103 @@
 import data
-import time
 import helpers
+
 from selenium import webdriver
-from selenium.webdriver import DesiredCapabilities
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.chrome.service import Service
-from webdriver_manager.chrome import ChromeDriverManager
-from selenium.webdriver.common.by import By
 from pages import UrbanRoutesPage as page
 
 class TestUrbanRoutes:
 
-    driver = None
-    from_field = data.ADDRESS_FROM
-    to_field = data.ADDRESS_TO
-    phone_number = data.PHONE_NUMBER
-
     @classmethod
     def setup_class(cls):
-        options = Options()
-        options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
-        cls.driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
-        cls.driver.implicitly_wait(7)
+        from selenium.webdriver import DesiredCapabilities
+        capabilities = DesiredCapabilities.CHROME
+        capabilities["goog:loggingPrefs"] = {'performance': 'ALL'}
+        cls.driver = webdriver.Chrome()
+        cls.driver.implicitly_wait(5)
+
+        # Verifica se o servidor Urban Routes está acessível antes de iniciar os testes
+        if helpers.is_url_reachable(data.URBAN_ROUTES_URL):
+            print("Conectado ao servidor Urban Routes")
+        else:
+            print("Não é possível conectar ao Urban Routes. Verifique se o servidor está ligado e ainda em execução")
+
 
     def test_set_route(self):
-        page.set_route(self.from_field, self.to_field)
-        page.assert_route(self.from_field, self.to_field)
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+
+        assert routes_page.get_from_field_text() == data.ADDRESS_FROM
+        assert routes_page.get_to_field_text() == data.ADDRESS_TO
 
     def test_select_plan(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
-        page.assert_comfort_plan_selected()
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.click_comfort_option()
+
+        assert routes_page.get_selected_tariff_option() == "Comfort"
 
     def test_fill_phone_number(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
-        page.set_phone_number(self.phone_number)
-        page.assert_phone_number(self.phone_number)
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.set_phone(data.PHONE_NUMBER)
+
+        assert routes_page.get_inserted_phone_number() == data.PHONE_NUMBER
 
     def test_fill_card(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.set_card(data.CARD_NUMBER, data.CARD_CODE)
+
+        assert routes_page.get_current_payment_method() == 'Cartão'
 
     def test_comment_for_driver(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.set_message_for_driver(data.MESSAGE_FOR_DRIVER)
+
+        assert routes_page.get_message_for_driver() == data.MESSAGE_FOR_DRIVER
 
     def test_order_blanket_and_handkerchiefs(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.click_comfort_option()
+        routes_page.click_blanket_and_handkerchiefs_option()
+
+        assert routes_page.is_blanket_and_handkerchiefs_option_checked()
 
     def test_order_2_ice_creams(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.click_comfort_option()
+        desired_icecream_amount = 2
+        routes_page.add_icecream(desired_icecream_amount)
+
+        assert routes_page.get_current_icecream_amount() == desired_icecream_amount
 
     def test_car_search_model_appears(self):
-        page.set_route(self.from_field, self.to_field)
-        page.select_confort_plan()
-        page.set_phone_number(self.phone_number)
+        self.driver.get(data.URBAN_ROUTES_URL)
+        routes_page = page(self.driver)
+        routes_page.set_route_addresses(data.ADDRESS_FROM, data.ADDRESS_TO)
+        routes_page.click_call_a_taxi_button()
+        routes_page.click_comfort_option()
+        routes_page.set_message_for_driver(data.MESSAGE_FOR_DRIVER)
+        routes_page.click_order_button()
+
+        assert routes_page.is_order_taxi_popup_displayed()
 
 
     @classmethod
     def teardown_class(cls):
         cls.driver.quit()
-
